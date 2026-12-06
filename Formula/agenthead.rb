@@ -13,12 +13,14 @@ class Agenthead < Formula
   end
 
   def install
-    system "npm", "install", *std_npm_args
-    resource("mcp").stage do
-      system "npm", "install", *std_npm_args(prefix: libexec/"mcp")
-    end
-    bin.install_symlink Dir["#{libexec}/bin/*"]
-    bin.install_symlink libexec/"mcp/bin/agenthead-mcp"
+    # Install the CLI tarball and the MCP resource with their published
+    # @agenthead/* dependencies. std_npm_args pins --before to the tarball date,
+    # which predates the same-day dependency releases, so set the flags here.
+    npm_args = %W[--prefix=#{libexec} --no-audit --no-fund --omit=dev --cache=#{buildpath}/npm-cache]
+    system "npm", "install", *npm_args, cached_download
+    system "npm", "install", *npm_args, resource("mcp").cached_download
+    bin.install_symlink libexec/"node_modules/.bin/agenthead"
+    bin.install_symlink libexec/"node_modules/.bin/agenthead-mcp"
   end
 
   test do
